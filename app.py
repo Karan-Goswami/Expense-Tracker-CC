@@ -296,6 +296,20 @@ def profile():
     )
 
 
+@app.route("/analytics")
+def analytics():
+    uid = session.get("user_id")
+    if not uid:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(uid) is None:
+        # Stale session (user row no longer exists).
+        session.clear()
+        return redirect(url_for("login"))
+
+    return render_template("analytics.html")
+
+
 @app.route("/expenses/add")
 def add_expense():
     return "Add expense — coming in Step 7"
