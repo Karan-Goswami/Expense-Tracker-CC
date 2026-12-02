@@ -63,7 +63,10 @@
         <div class="profile-grid">
 
         <div class="profile-card">
-            <h2 class="profile-heading"><i data-lucide="credit-card"></i>{% if filter_active %}Transactions{% else %}Recent transactions{% endif %}</h2>
+            <div class="profile-card-head">
+                <h2 class="profile-heading"><i data-lucide="credit-card"></i>{% if filter_active %}Transactions{% else %}Recent transactions{% endif %}</h2>
+                <a href="{{ url_for('add_expense') }}" class="profile-add-link"><i data-lucide="plus"></i>Add expense</a>
+            </div>
             {% if transactions %}
             <div class="profile-table-wrap">
                 <table class="profile-table">
@@ -79,7 +82,7 @@
                         {% for t in transactions %}
                         <tr>
                             <td>{{ t.date }}</td>
-                            <td>{{ t.description }}</td>
+                            <td>{{ t.description or '' }}</td>
                             <td><span class="profile-badge cat-{{ t.category|lower }}">{{ t.category }}</span></td>
                             <td class="profile-amount">₹{{ "{:,.2f}".format(t.amount) }}</td>
                         </tr>

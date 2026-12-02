@@ -1,11 +1,15 @@
 import os
+import re
 import sqlite3
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from flask import Flask, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
+    EXPENSE_CATEGORIES,
+    create_expense,
     get_category_totals,
     get_db,
     get_expense_stats,
@@ -310,9 +314,84 @@ def analytics():
     return render_template("analytics.html")
 
 
-@app.route("/expenses/add")
+MAX_EXPENSE_AMOUNT = Decimal("10000000")
+MAX_DESCRIPTION_LENGTH = 200
+AMOUNT_PATTERN = re.compile(r"[0-9]+(\.[0-9]{1,2})?")
+
+
+def _validate_expense_form(form):
+    """Return (clean, error). `clean` is None when `error` is set."""
+    raw_amount = form.get("amount", "").strip()
+    category = form.get("category", "")
+    raw_date = form.get("date", "").strip()
+    description = form.get("description", "").strip()
+
+    # Plain decimal digits with at most 2 decimal places; no exponents,
+    # underscores, signs or extra precision that would be silently rounded.
+    if not AMOUNT_PATTERN.fullmatch(raw_amount):
+        return None, "Please enter a valid amount with at most 2 decimal places."
+    amount = Decimal(raw_amount)
+    if amount <= 0:
+        return None, "Amount must be greater than zero."
+    if amount > MAX_EXPENSE_AMOUNT:
+        return None, "Amount is too large."
+
+    if category not in EXPENSE_CATEGORIES:
+        return None, "Please choose a valid category."
+
+    try:
+        expense_date = datetime.strptime(raw_date, "%Y-%m-%d").date().isoformat()
+    except ValueError:
+        return None, "Please enter a valid date."
+
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return None, f"Description must be at most {MAX_DESCRIPTION_LENGTH} characters."
+
+    return {
+        "amount": float(amount),
+        "category": category,
+        "date": expense_date,
+        "description": description or None,
+    }, None
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    uid = session.get("user_id")
+    if not uid:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(uid) is None:
+        # Stale session (user row no longer exists).
+        session.clear()
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            values={"date": date.today().isoformat()},
+        )
+
+    clean, error = _validate_expense_form(request.form)
+    if error:
+        values = {
+            "amount": request.form.get("amount", ""),
+            "category": request.form.get("category", ""),
+            "date": request.form.get("date", ""),
+            "description": request.form.get("description", ""),
+        }
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            values=values,
+            error=error,
+        ), 400
+
+    create_expense(
+        uid, clean["amount"], clean["category"], clean["date"], clean["description"]
+    )
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
