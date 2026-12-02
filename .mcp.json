@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "expense-db": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "npx",
+        "-y",
+        "@executeautomation/database-server",
+        "D:\\Work\\Claude Code\\expense-tracker\\expense-tracker\\expense_tracker.db"
+      ],
+      "env": {}
+    }
+  }
+}

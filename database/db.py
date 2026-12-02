@@ -9,6 +9,10 @@ DB_PATH = os.path.join(
     "expense_tracker.db",
 )
 
+EXPENSE_CATEGORIES = [
+    "Food", "Transport", "Bills", "Health", "Entertainment", "Shopping", "Other",
+]
+
 
 def get_db():
     """Return a SQLite connection with dict-like rows and foreign keys enforced."""
@@ -210,3 +214,25 @@ def get_category_totals(user_id, date_from=None, date_to=None):
         conn.close()
 
 # ===== END PROFILE: CATEGORIES =====
+
+
+# ===== EXPENSES: CREATE =====
+
+def create_expense(user_id, amount, category, date, description):
+    """Insert an expense for the user and return its new id.
+
+    `date` must already be a canonical YYYY-MM-DD string; `description` may be None.
+    """
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, date, description),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+# ===== END EXPENSES: CREATE =====
