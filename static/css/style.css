@@ -898,6 +898,28 @@ select.form-input { cursor: pointer; }
 
 .profile-add-link svg { width: 1em; height: 1em; }
 
+.profile-edit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.profile-edit-link:hover { color: var(--accent); }
+
+.profile-edit-link svg { width: 1em; height: 1em; }
+
+.profile-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
 .profile-filter-error {
     padding: 0.5rem 0.75rem;
     border-radius: var(--radius-sm);
