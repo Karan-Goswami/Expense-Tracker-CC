@@ -506,7 +506,7 @@ class TestDbHelpers:
         rows = dbmod.get_recent_expenses(seeded)
         assert len(rows) == 5
         assert [r["description"] for r in rows][0] == "OutAfter-eee", "newest first"
-        assert set(rows[0]) == {"date", "description", "category", "amount"}
+        assert set(rows[0]) == {"id", "date", "description", "category", "amount"}
 
     def test_get_recent_expenses_default_limit_is_ten(self, db_path, user_id):
         add_expenses(db_path, user_id, [(1.0, "Food", f"2026-05-{d:02d}", f"r{d}") for d in range(1, 16)])

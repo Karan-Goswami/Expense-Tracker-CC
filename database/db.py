@@ -135,7 +135,7 @@ def get_recent_expenses(user_id, limit=10, date_from=None, date_to=None):
     """
     clause, params = _date_clause(date_from, date_to)
     sql = (
-        "SELECT date, description, category, amount FROM expenses "
+        "SELECT id, date, description, category, amount FROM expenses "
         "WHERE user_id = ?" + clause + " ORDER BY date DESC, id DESC"
     )
     args = [user_id] + params
@@ -147,6 +147,7 @@ def get_recent_expenses(user_id, limit=10, date_from=None, date_to=None):
         rows = conn.execute(sql, args).fetchall()
         return [
             {
+                "id": r["id"],
                 "date": r["date"],
                 "description": r["description"],
                 "category": r["category"],
@@ -236,3 +237,36 @@ def create_expense(user_id, amount, category, date, description):
         conn.close()
 
 # ===== END EXPENSES: CREATE =====
+
+
+# ===== EXPENSES: READ / UPDATE =====
+
+def get_expense(expense_id, user_id):
+    """Return the expense as a dict if it belongs to the user, else None."""
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id, amount, category, date, description FROM expenses "
+            "WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+    return dict(row) if row else None
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update the user's expense. Return True if a row was changed, else False."""
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+# ===== END EXPENSES: READ / UPDATE =====

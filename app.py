@@ -4,7 +4,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from flask import Flask, redirect, render_template, request, session, url_for
+from flask import Flask, abort, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import (
@@ -12,11 +12,13 @@ from database.db import (
     create_expense,
     get_category_totals,
     get_db,
+    get_expense,
     get_expense_stats,
     get_recent_expenses,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
 )
 
 RECENT_TRANSACTIONS_LIMIT = 10  # unfiltered profile list
@@ -394,9 +396,54 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    uid = session.get("user_id")
+    if not uid:
+        return redirect(url_for("login"))
+
+    if get_user_by_id(uid) is None:
+        # Stale session (user row no longer exists).
+        session.clear()
+        return redirect(url_for("login"))
+
+    # Missing and other users' expenses are indistinguishable (404).
+    expense = get_expense(id, uid)
+    if expense is None:
+        abort(404)
+
+    def render(values, error=None, status=200):
+        return render_template(
+            "add_expense.html",
+            categories=EXPENSE_CATEGORIES,
+            values=values,
+            error=error,
+            editing=True,
+            expense_id=id,
+        ), status
+
+    if request.method == "GET":
+        return render({
+            "amount": "{:.2f}".format(expense["amount"]),
+            "category": expense["category"],
+            "date": expense["date"],
+            "description": expense["description"] or "",
+        })
+
+    clean, error = _validate_expense_form(request.form)
+    if error:
+        return render({
+            "amount": request.form.get("amount", ""),
+            "category": request.form.get("category", ""),
+            "date": request.form.get("date", ""),
+            "description": request.form.get("description", ""),
+        }, error, 400)
+
+    if not update_expense(
+        id, uid, clean["amount"], clean["category"], clean["date"], clean["description"]
+    ):
+        abort(404)
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")
